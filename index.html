@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Card Database</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      background: #dce3ea;
+      color: #1f2933;
+      overflow-x: hidden;
+    }
+    .app-shell {
+      width: 100%;
+      min-width: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar {
+      background: #1f3a52;
+      color: #ffffff;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid #132536;
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .header-io-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 6px;
+      border-left: 1px solid #486581;
+    }
+    .db-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 7px;
+      border: 1px solid #486581;
+      border-radius: 3px;
+      color: #d9e2ec;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .db-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f6ad55;
+    }
+    .db-status.connected .db-status-dot { background: #48bb78; }
+    .db-status.error .db-status-dot { background: #fc8181; }
+    .pill-switch {
+      display: inline-flex;
+      background: #132536;
+      border-radius: 4px;
+      padding: 2px;
+      border: 1px solid #486581;
+    }
+    .pill-switch button {
+      border: none;
+      background: transparent;
+      color: #cbd2d9;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+    .pill-switch button.active {
+      background: #2b7bba;
+      color: #ffffff;
+    }
+    .btn {
+      border: 1px solid #486581;
+      background: #f0f4f8;
+      color: #102a43;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #d9e2ec; }
+    .btn-link { display: inline-block; text-decoration: none; }
+    .btn-primary {
+      background: #1e6fa8;
+      color: #ffffff;
+      border-color: #145380;
+    }
+    .btn-success {
+      background: #1f7a4c;
+      color: #ffffff;
+      border-color: #155836;
+    }
+    .btn-warn {
+      background: #9c4221;
+      color: #ffffff;
+      border-color: #7b341e;
+    }
+
+    .main-workspace {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 12px;
+      padding: 12px 14px;
+      align-items: stretch;
+      min-width: 0;
+    }
+    .sidebar-panel {
+      background: #f8fafc;
+      border: 1px solid #9fb3c8;
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .sidebar-panel input[type="text"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #829ab1;
+      border-radius: 3px;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .record-list {
+      min-height: 1180px;
+      max-height: 1240px;
+      overflow-y: auto;
+      border: 1px solid #bcccdc;
+      background: #ffffff;
+    }
+    .record-item {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e4e7eb;
+      cursor: pointer;
+    }
+    .record-item:hover { background: #f0f4f8; }
+    .record-item.active {
+      background: #d9e2ec;
+      border-left: 4px solid #1e6fa8;
+      font-weight: bold;
+    }
+    .record-sub {
+      font-size: 11px;
+      color: #486581;
+      font-weight: normal;
+      margin-top: 1px;
+    }
+
+    .card-sheet {
+      background: #eef2f6;
+      border: 1px solid #829ab1;
+      border-radius: 4px;
+      padding: 12px 16px 18px;
+      min-height: 1240px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .card-header-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #9fb3c8;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-record-title {
+      font-size: 17px;
+      font-weight: bold;
+      color: #102a43;
+    }
+    .tabs-bar {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #9fb3c8;
+      padding-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 5px 11px;
+      border: 1px solid #829ab1;
+      background: #e4e7eb;
+      color: #243b53;
+      font-weight: bold;
+      font-size: 12px;
+      border-radius: 3px 3px 0 0;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #102a43;
+      border-bottom-color: #ffffff;
+    }
+
+    .profile-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #ffffff;
+      border: 1px solid #bcccdc;
+      padding: 14px;
+      border-radius: 3px;
+      min-height: 1120px;
+    }
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-content: start;
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 105px 1fr;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+    .field-row label {
+      font-size: 12px;
+      font-weight: bold;
+      color: #243b53;
+      text-align: right;
+    }
+    .field-row input,
+    .field-row select {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #829ab1;
+      border-radius: 2px;
+      font-size: 12px;
+      background: #ffffff;
+    }
+    .acct-helper-note {
+      grid-column: 2;
+      font-size: 11px;
+      color: #334e68;
+      background: #f0f4f8;
+      border: 1px solid #d9e2ec;
+      padding: 4px 7px;
+      border-radius: 2px;
+      margin-top: -3px;
+      margin-bottom: 7px;
+    }
+    .dob-input-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .dob-age-tag {
+      font-size: 11px;
+      font-weight: bold;
+      color: #102a43;
+      background: #e6f0fa;
+      border: 1px solid #9fb3c8;
+      padding: 4px 7px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .dob-calc-hint {
+      grid-column: 2;
+      font-size: 11px;
+      color: #334e68;
+      background: #f0f4f8;
+      border: 1px solid #d9e2ec;
+      padding: 4px 7px;
+      border-radius: 2px;
+      margin-top: -3px;
+      margin-bottom: 7px;
+    }
+    .input-link-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .same-tab-link {
+      font-size: 12px;
+      font-weight: bold;
+      color: #1e6fa8;
+      text-decoration: underline;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .linked-box {
+      background: #f8fafc;
+      border: 1px solid #bcccdc;
+      border-radius: 3px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+
+    .people-xref-section {
+      background: #f8fafc;
+      border: 1px solid #9fb3c8;
+      border-radius: 3px;
+      padding: 12px;
+      margin-top: 4px;
+    }
+    .people-xref-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #d9e2ec;
+      padding-bottom: 6px;
+    }
+    .people-xref-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 155px auto;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .people-xref-controls input,
+    .people-xref-controls select {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #829ab1;
+      border-radius: 2px;
+      font-size: 12px;
+      background: #ffffff;
+    }
+    .three-col-people-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .person-xref-card {
+      background: #ffffff;
+      border: 1px solid #bcccdc;
+      border-left: 4px solid #1e6fa8;
+      border-radius: 3px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .person-xref-name-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 13px;
+      font-weight: bold;
+      color: #102a43;
+      text-decoration: underline;
+      cursor: pointer;
+      text-align: left;
+    }
+    .person-xref-name-btn:hover { color: #1e6fa8; }
+    .person-xref-title {
+      display: inline-block;
+      background: #e6f0fa;
+      border: 1px solid #9fb3c8;
+      color: #102a43;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 2px;
+      margin-top: 3px;
+    }
+    .person-xref-meta {
+      font-size: 11px;
+      color: #486581;
+      line-height: 1.35;
+    }
+    .person-xref-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      border-top: 1px solid #e4e7eb;
+      padding-top: 5px;
+    }
+
+    .panel-box {
+      background: #ffffff;
+      border: 1px solid #bcccdc;
+      padding: 14px;
+      border-radius: 3px;
+      min-height: 1120px;
+      overflow-x: auto;
+    }
+    .note-form-grid {
+      display: grid;
+      grid-template-columns: 2fr 140px 140px auto;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+    .note-form-grid label {
+      display: block;
+      font-size: 11px;
+      font-weight: bold;
+      color: #334e68;
+      margin-bottom: 2px;
+    }
+    .note-form-grid input,
+    .note-form-grid select {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #829ab1;
+      border-radius: 2px;
+      font-size: 12px;
+    }
+    .note-item {
+      border: 1px solid #d9e2ec;
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 3px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .audit-note {
+      background: #f0f4f8;
+      border-left: 3px solid #486581;
+    }
+    .reminder-badge {
+      display: inline-block;
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      color: #78350f;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-top: 3px;
+    }
+    .overdue-badge {
+      display: inline-block;
+      background: #fde8e8;
+      border: 1px solid #c81e1e;
+      color: #9b1c1c;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-top: 3px;
+    }
+    .done-badge {
+      display: inline-block;
+      background: #def7ec;
+      border: 1px solid #0e9f6e;
+      color: #03543f;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-top: 3px;
+    }
+
+    .lists-top-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .lists-top-row input[type="text"],
+    .lists-top-row select {
+      padding: 5px 8px;
+      border: 1px solid #829ab1;
+      border-radius: 2px;
+      font-size: 12px;
+    }
+    .list-member-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-bottom: 1px solid #e4e7eb;
+    }
+
+    .sender-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sender-grid input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #829ab1;
+      font-size: 12px;
+    }
+    .envelope-sheet {
+      width: 100%;
+      min-height: 260px;
+      border: 1px dashed #627d98;
+      background: #fafbfd;
+      padding: 18px 24px;
+      margin-bottom: 12px;
+    }
+    .env-from {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #102a43;
+      max-width: 280px;
+    }
+    .env-to {
+      margin-top: 44px;
+      margin-left: 220px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #102a43;
+    }
+
+    .reminders-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .reminders-table th,
+    .reminders-table td {
+      border: 1px solid #bcccdc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .reminders-table th {
+      background: #e4e7eb;
+      color: #102a43;
+    }
+    .record-link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      font-weight: bold;
+      color: #1e6fa8;
+      text-decoration: underline;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 1100px) {
+      .main-workspace { grid-template-columns: 220px minmax(0, 1fr); }
+      .people-xref-controls { grid-template-columns: 1fr 1fr; }
+      .three-col-people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .note-form-grid { grid-template-columns: minmax(0, 1fr) minmax(130px, 0.5fr); }
+    }
+
+    @media (max-width: 860px) {
+      .top-bar { align-items: flex-start; }
+      .brand-title { padding-top: 6px; }
+      .main-workspace {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 10px;
+      }
+      .record-list {
+        min-height: 150px;
+        max-height: 260px;
+      }
+      .card-sheet { min-height: 0; }
+      .profile-stack,
+      .panel-box { min-height: 0; }
+      .two-col-grid { grid-template-columns: minmax(0, 1fr); }
+      .three-col-people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      body { font-size: 13px; }
+      .top-bar {
+        padding: 10px;
+        gap: 9px;
+      }
+      .brand-title {
+        width: 100%;
+        padding: 0;
+        text-align: center;
+        font-size: 16px;
+      }
+      .top-controls {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .top-controls > .btn,
+      .top-controls > .btn-link { width: 100%; text-align: center; }
+      .btn { min-height: 38px; }
+      .pill-switch {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+      .pill-switch button { flex: 1; }
+      .db-status { justify-content: center; }
+      .header-io-group {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 7px 0 0;
+        border-left: 0;
+        border-top: 1px solid #486581;
+      }
+      .header-io-group .btn {
+        width: 100%;
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+      .main-workspace { padding: 6px; gap: 7px; }
+      .sidebar-panel { padding: 6px; }
+      .record-list { max-height: 220px; }
+      .record-item { padding: 9px 8px; }
+      .card-sheet { padding: 9px 7px 12px; }
+      .card-header-strip { align-items: flex-start; }
+      .card-record-title {
+        width: 100%;
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      .tabs-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .tab-btn {
+        width: 100%;
+        padding: 8px 5px;
+        border-radius: 3px;
+      }
+      .profile-stack,
+      .panel-box { padding: 9px; }
+      .field-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+        margin-bottom: 10px;
+      }
+      .field-row label { text-align: left; }
+      .field-row input,
+      .field-row select,
+      .people-xref-controls input,
+      .people-xref-controls select,
+      .note-form-grid input,
+      .note-form-grid select,
+      .sender-grid input { min-height: 38px; font-size: 16px; }
+      .acct-helper-note,
+      .dob-calc-hint { grid-column: 1; margin-top: -5px; }
+      .dob-input-wrap,
+      .input-link-wrap { min-width: 0; }
+      .dob-input-wrap input,
+      .input-link-wrap input { min-width: 0; }
+      #personLinkSection > div:last-child {
+        flex-direction: column;
+        align-items: stretch !important;
+      }
+      #fLinkedCompany,
+      #fPersonRoleTitle { width: 100% !important; min-width: 0 !important; }
+      .people-xref-controls,
+      .three-col-people-grid,
+      .note-form-grid,
+      .sender-grid { grid-template-columns: minmax(0, 1fr); }
+      .person-xref-actions { align-items: stretch; flex-direction: column; }
+      .person-xref-actions .btn { width: 100%; }
+      .note-item { align-items: flex-start; flex-direction: column; }
+      #reminderFilterInput { width: 100% !important; max-width: 100%; min-height: 38px; font-size: 16px !important; }
+      .lists-top-row { align-items: stretch; flex-direction: column; }
+      .lists-top-row > * { width: 100% !important; min-width: 0 !important; }
+      .list-member-item { align-items: flex-start; gap: 8px; }
+      .envelope-sheet { min-height: 230px; padding: 14px; }
+      .env-to { margin-top: 42px; margin-left: 20%; }
+      .reminders-table { min-width: 680px; }
+    }
+
+    @media (max-width: 390px) {
+      .top-controls { grid-template-columns: minmax(0, 1fr); }
+      .pill-switch,
+      .header-io-group { grid-column: 1; }
+      .header-io-group { grid-template-columns: minmax(0, 1fr); }
+      .tabs-bar { grid-template-columns: minmax(0, 1fr); }
+      .dob-input-wrap,
+      .input-link-wrap { align-items: stretch; flex-direction: column; }
+      .same-tab-link { padding: 4px 0; }
+      .env-to { margin-left: 8%; }
+    }
+
+    @media print {
+      @page {
+        size: 9.5in 4.125in;
+        margin: 0;
+      }
+      body * { visibility: hidden; }
+      #singleEnvelopePrintArea, #singleEnvelopePrintArea * { visibility: visible; }
+      #singleEnvelopePrintArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 9.5in;
+        height: 4.125in;
+        border: none;
+        background: #ffffff;
+        padding: 0.35in 0.4in;
+        margin: 0;
+      }
+      .env-from { font-size: 10pt; line-height: 1.3; }
+      .env-to { margin-top: 0.95in; margin-left: 3.4in; font-size: 12pt; line-height: 1.4; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- SECTION 1: TOP BAR (WITH HEADER IMPORT / EXPORT) -->
+  <div class="top-bar">
+    <div class="brand-title">Contact Card Database</div>
+    <div class="top-controls">
+      <div class="pill-switch" role="group" aria-label="Record Type Switch">
+        <button id="switchCommercial" class="active" onclick="setMode('commercial')">Commercial</button>
+        <button id="switchPeople" onclick="setMode('people')">People</button>
+      </div>
+      <button class="btn btn-primary" onclick="createNewRecord()">+ New Record</button>
+      <button class="btn" onclick="openActiveRemindersView()">Active Reminders (<span id="topReminderCount">0</span>)</button>
+      <span id="dbStatus" class="db-status" title="MySQL connection status"><span class="db-status-dot"></span><span id="dbStatusText">Connecting...</span></span>
+      <a class="btn btn-link" href="logout.php">Log Out</a>
+      <div class="header-io-group" aria-label="Import and Export Controls">
+        <button class="btn" type="button" onclick="exportDatabaseJson()">Export JSON</button>
+        <button class="btn" type="button" onclick="triggerImportJson()">Import JSON</button>
+        <button class="btn" type="button" onclick="exportActiveModeCsv()">Export CSV</button>
+        <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden" onchange="handleImportJsonFile(event)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: MAIN WORKSPACE (LEFT SIDEBAR + RIGHT CARD SHEET) -->
+  <div class="main-workspace">
+    <div class="sidebar-panel">
+      <input type="text" id="searchBox" placeholder="Search name, acct #, phone, email..." oninput="renderList()" />
+      <div class="record-list" id="recordList"></div>
+    </div>
+
+    <div class="card-sheet">
+      <!-- SECTION 3: CARD HEADER & TABS BAR -->
+      <div class="card-header-strip">
+        <div class="card-record-title" id="cardHeading">Select or Create a Record</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-success" type="button" onclick="saveCurrentRecord()">Save Changes</button>
+          <button class="btn btn-warn" type="button" onclick="deleteCurrentRecord()">Delete</button>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" id="tabProfileBtn" type="button" onclick="setTab('profile')">Profile &amp; Links</button>
+        <button class="tab-btn" id="tabNotesBtn" type="button" onclick="setTab('notes')">Notes &amp; Recurring Reminders</button>
+        <button class="tab-btn" id="tabListsBtn" type="button" onclick="setTab('lists')">Lists</button>
+        <button class="tab-btn" id="tabEnvelopeBtn" type="button" onclick="setTab('envelope')">Print Envelope</button>
+      </div>
+
+      <!-- SECTION 4: PROFILE & LINKS TAB -->
+      <div id="tabProfile" class="profile-stack">
+        <div class="two-col-grid">
+          <!-- SECTION 4A: PROFILE LEFT COLUMN -->
+          <div>
+            <div class="field-row" id="rowCardType">
+              <label for="fCardType">Card Type</label>
+              <select id="fCardType">
+                <option value="Customer">Customer</option>
+                <option value="Vendor">Vendor</option>
+                <option value="Employee">Employee</option>
+                <option value="Personal">Personal</option>
+                <option value="Lead">Lead</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="fSalutation">Salutation</label>
+              <input type="text" id="fSalutation" placeholder="e.g., Mr., Ms., Dr., Attn:" />
+            </div>
+            <div class="field-row" id="rowCompanyName">
+              <label for="fName">Company Name</label>
+              <input type="text" id="fName" />
+            </div>
+            <div class="field-row hidden" id="rowFirstName">
+              <label for="fFirstName">First Name</label>
+              <input type="text" id="fFirstName" />
+            </div>
+            <div class="field-row hidden" id="rowLastName">
+              <label for="fLastName">Last Name</label>
+              <input type="text" id="fLastName" />
+            </div>
+            <div class="field-row hidden" id="rowDob">
+              <label for="fDob">DOB</label>
+              <div class="dob-input-wrap">
+                <input type="text" id="fDob" placeholder="04/25/1967, 04/1967, ABT 1967, or 1967" oninput="updateDobCalcPreview()" />
+                <span class="dob-age-tag" id="dobAgeInline">Age: —</span>
+              </div>
+            </div>
+            <div class="dob-calc-hint hidden" id="dobCalcDisplay">Parsed / Calculated: —</div>
+            <div class="field-row">
+              <label for="fAccountNumber">Acct #</label>
+              <input type="text" id="fAccountNumber" placeholder="Account Number" />
+            </div>
+            <div class="acct-helper-note hidden" id="commercialAcctNote">
+              Auto-filled for Commercial records; edit Acct # directly whenever needed. Any change logs old data to Notes when saved.
+            </div>
+            <div class="field-row">
+              <label for="fAddress">Address</label>
+              <input type="text" id="fAddress" />
+            </div>
+            <div class="field-row">
+              <label for="fCity">City</label>
+              <input type="text" id="fCity" />
+            </div>
+            <div class="field-row">
+              <label for="fState">State</label>
+              <input type="text" id="fState" />
+            </div>
+            <div class="field-row">
+              <label for="fZip">ZIP</label>
+              <input type="text" id="fZip" />
+            </div>
+            <div class="field-row">
+              <label for="fCountry">Country</label>
+              <input type="text" id="fCountry" placeholder="United States" />
+            </div>
+          </div>
+
+          <!-- SECTION 4B: PROFILE RIGHT COLUMN & ATTACHED COMMERCIAL COMPANY -->
+          <div>
+            <div class="field-row">
+              <label for="fPhone1">Phone #1</label>
+              <input type="text" id="fPhone1" />
+            </div>
+            <div class="field-row">
+              <label for="fPhone2">Phone #2</label>
+              <input type="text" id="fPhone2" />
+            </div>
+            <div class="field-row">
+              <label for="fPhone3">Phone #3</label>
+              <input type="text" id="fPhone3" />
+            </div>
+            <div class="field-row">
+              <label for="fFax">Fax Number</label>
+              <input type="text" id="fFax" />
+            </div>
+            <div class="field-row">
+              <label for="fEmail">Email</label>
+              <div class="input-link-wrap">
+                <input type="email" id="fEmail" oninput="refreshActionLinks()" />
+                <a id="fMailtoLink" class="same-tab-link" target="_self" href="mailto:">Email</a>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="fWebpage">Webpage</label>
+              <div class="input-link-wrap">
+                <input type="text" id="fWebpage" placeholder="https://example.com" oninput="refreshActionLinks()" />
+                <a id="fWebpageLink" class="same-tab-link" target="_self" href="#">Open</a>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="fFacebook">Facebook</label>
+              <div class="input-link-wrap">
+                <input type="text" id="fFacebook" placeholder="https://facebook.com/..." oninput="refreshActionLinks()" />
+                <a id="fFacebookLink" class="same-tab-link" target="_self" href="#">Open</a>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="fWhatsApp">WhatsApp</label>
+              <div class="input-link-wrap">
+                <input type="text" id="fWhatsApp" placeholder="https://wa.me/1..." oninput="refreshActionLinks()" />
+                <a id="fWhatsAppLink" class="same-tab-link" target="_self" href="#">Open</a>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="fLinkedIn">LinkedIn</label>
+              <div class="input-link-wrap">
+                <input type="text" id="fLinkedIn" placeholder="https://linkedin.com/in/..." oninput="refreshActionLinks()" />
+                <a id="fLinkedInLink" class="same-tab-link" target="_self" href="#">Open</a>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="fTikTok">TikTok</label>
+              <div class="input-link-wrap">
+                <input type="text" id="fTikTok" placeholder="https://tiktok.com/@..." oninput="refreshActionLinks()" />
+                <a id="fTikTokLink" class="same-tab-link" target="_self" href="#">Open</a>
+              </div>
+            </div>
+
+            <div id="personLinkSection" class="linked-box hidden">
+              <div style="font-weight:bold; margin-bottom:4px;">Attached Commercial Company &amp; Role</div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <select id="fLinkedCompany" style="flex:1; min-width:160px; padding:4px 6px; border:1px solid #829ab1;">
+                  <option value="">-- None --</option>
+                </select>
+                <input type="text" id="fPersonRoleTitle" placeholder="Title (e.g., Owner, President, VP)" style="width:160px; padding:4px 6px; border:1px solid #829ab1;" />
+                <button class="btn" type="button" onclick="openLinkedCompany()">Open Company</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4C: COMMERCIAL CROSS-REFERENCED PEOPLE / EMPLOYEES GRID -->
+        <div id="commercialPeopleXrefSection" class="people-xref-section hidden">
+          <div class="people-xref-header">
+            <div>
+              <strong style="font-size:13px; color:#102a43;">Cross-Referenced People / Employees (Owner, President, VP &amp; Staff)</strong>
+              <div style="font-size:11px; color:#486581;">Search and link people to this commercial record, set their title/role, and click any person's name or button to jump to their People Record.</div>
+            </div>
+            <div style="font-size:11px; font-weight:bold; color:#102a43;">Attached: <span id="attachedPeopleCount">0</span></div>
+          </div>
+
+          <div class="people-xref-controls">
+            <input type="text" id="peopleXrefSearch" placeholder="Search people by name, title, phone, email..." oninput="populatePeopleXrefSelect()" />
+            <select id="peopleXrefSelect">
+              <option value="">-- Select a Person Record --</option>
+            </select>
+            <div>
+              <input type="text" id="peopleXrefTitleInput" list="commonRoleTitles" placeholder="Title (Owner, President, VP...)" />
+              <datalist id="commonRoleTitles">
+                <option value="Owner"></option>
+                <option value="President"></option>
+                <option value="Vice President"></option>
+                <option value="General Manager"></option>
+                <option value="Office Manager"></option>
+                <option value="Employee"></option>
+              </datalist>
+            </div>
+            <button class="btn btn-primary" type="button" onclick="attachPersonToCurrentCompany()">+ Link Person</button>
+          </div>
+
+          <div id="attachedPeopleThreeColGrid" class="three-col-people-grid"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 5: NOTES & RECURRING REMINDERS TAB -->
+      <div id="tabNotes" class="panel-box hidden">
+        <div class="note-form-grid">
+          <div>
+            <label for="nText">Note Details</label>
+            <input type="text" id="nText" placeholder="Type follow-up note or conversation details..." />
+          </div>
+          <div>
+            <label for="nDueDate">Reminder Date</label>
+            <input type="date" id="nDueDate" />
+          </div>
+          <div>
+            <label for="nRepeat">Recurring Interval</label>
+            <select id="nRepeat">
+              <option value="none">One-time / None</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+          <div>
+            <button class="btn btn-primary" type="button" onclick="addNote()">Add Note</button>
+          </div>
+        </div>
+        <div id="notesList"></div>
+      </div>
+
+      <!-- SECTION 6: LISTS TAB -->
+      <div id="tabLists" class="panel-box hidden">
+        <div class="lists-top-row">
+          <input type="text" id="newListNameInput" placeholder="New list name (e.g., VIP Clients, Holiday Mailers)..." style="flex:1; min-width:220px;" />
+          <button class="btn btn-primary" type="button" onclick="createList()">+ Create List</button>
+          <select id="activeListSelect" onchange="selectList(this.value)" style="min-width:200px;"></select>
+          <button class="btn" type="button" onclick="addCurrentRecordToList()">+ Add Current Record</button>
+        </div>
+        <div id="activeListMembers" style="border:1px solid #bcccdc; background:#fafbfd; border-radius:3px;"></div>
+      </div>
+
+      <!-- SECTION 7: PRINT ENVELOPE TAB -->
+      <div id="tabEnvelope" class="panel-box hidden">
+        <div style="font-weight:bold; margin-bottom:6px;">Print #10 Envelope for Current Record (Your Return "From" + Recipient "To")</div>
+        <div class="sender-grid">
+          <input type="text" id="fromName" placeholder="Your Name or Business Name" oninput="updateSenderFromForm()" />
+          <input type="text" id="fromStreet" placeholder="Your Street Address" oninput="updateSenderFromForm()" />
+          <input type="text" id="fromCityStateZip" placeholder="City, State ZIP" oninput="updateSenderFromForm()" />
+          <input type="text" id="fromPhone" placeholder="Phone (optional)" oninput="updateSenderFromForm()" />
+        </div>
+
+        <div id="singleEnvelopePrintArea" class="envelope-sheet">
+          <div class="env-from" id="singleEnvFrom"></div>
+          <div class="env-to" id="singleEnvTo"></div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn btn-primary" type="button" onclick="window.print()">Print Current Envelope</button>
+        </div>
+      </div>
+
+      <!-- SECTION 8: ACTIVE REMINDERS TAB -->
+      <div id="tabActiveReminders" class="panel-box hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+          <div>
+            <strong>Active Reminder Notes</strong> — showing all current notes that have an active reminder date.
+          </div>
+          <input type="text" id="reminderFilterInput" placeholder="Filter by contact, company, or note..." oninput="renderActiveRemindersTab()" style="width:240px; padding:5px 7px; border:1px solid #829ab1; font-size:12px;" />
+        </div>
+        <table class="reminders-table">
+          <thead>
+            <tr>
+              <th>Reminder Date</th>
+              <th>Schedule</th>
+              <th>Record</th>
+              <th>Note</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="activeRemindersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let state = {
+    mode: "commercial",
+    tab: "profile",
+    selectedId: "c1",
+    activeListId: "list1",
+    nextCommercialSeq: 1002,
+    sender: {
+      name: "Scott M Wright Enterprises",
+      street: "",
+      cityStateZip: "Waycross, GA",
+      phone: ""
+    },
+    lists: [
+      {
+        id: "list1",
+        name: "1. Main Follow-Up List",
+        members: [{ mode: "commercial", id: "c1" }]
+      }
+    ],
+    companies: [
+      {
+        id: "c1",
+        cardType: "Customer",
+        salutation: "Attn:",
+        name: "Carlton Accounting & Financial",
+        accountNumber: "ACCT-1001",
+        address: "10707 Corporate Drive",
+        city: "Houston",
+        state: "TX",
+        zip: "77036",
+        country: "United States",
+        phone1: "281-265-8900",
+        phone2: "",
+        phone3: "",
+        fax: "",
+        email: "billing@carltonacct.example.com",
+        webpage: "https://example.com",
+        facebook: "",
+        whatsapp: "",
+        linkedin: "",
+        tiktok: "",
+        notes: [
+          {
+            id: "n1",
+            text: "Review monthly statement and confirm payment.",
+            dueDate: "2026-12-10",
+            repeat: "monthly",
+            done: false,
+            isAudit: false,
+            createdAt: "2026-12-04 14:00"
+          }
+        ]
+      }
+    ],
+    people: [
+      {
+        id: "p1",
+        cardType: "Employee",
+        salutation: "Ms.",
+        firstName: "Macy",
+        lastName: "Wright",
+        name: "Macy Wright",
+        jobTitle: "Owner",
+        dob: "05/14/1990",
+        accountNumber: "EMP-7148",
+        address: "11335 Atlantic Blvd",
+        city: "Jacksonville",
+        state: "FL",
+        zip: "32225",
+        country: "United States",
+        phone1: "904-620-0585",
+        phone2: "",
+        phone3: "",
+        fax: "",
+        email: "macy_wright@carmax.com",
+        webpage: "",
+        facebook: "",
+        whatsapp: "",
+        linkedin: "",
+        tiktok: "",
+        companyId: "c1",
+        notes: []
+      },
+      {
+        id: "p2",
+        cardType: "Employee",
+        salutation: "Mr.",
+        firstName: "David",
+        lastName: "Carlton",
+        name: "David Carlton",
+        jobTitle: "President",
+        dob: "09/18/1978",
+        accountNumber: "EMP-7149",
+        address: "10707 Corporate Drive",
+        city: "Houston",
+        state: "TX",
+        zip: "77036",
+        country: "United States",
+        phone1: "281-265-8901",
+        phone2: "",
+        phone3: "",
+        fax: "",
+        email: "dcarlton@carltonacct.example.com",
+        webpage: "",
+        facebook: "",
+        whatsapp: "",
+        linkedin: "",
+        tiktok: "",
+        companyId: "c1",
+        notes: []
+      },
+      {
+        id: "p3",
+        cardType: "Employee",
+        salutation: "Ms.",
+        firstName: "Elena",
+        lastName: "Reyes",
+        name: "Elena Reyes",
+        jobTitle: "VP of Operations",
+        dob: "11/03/1984",
+        accountNumber: "EMP-7150",
+        address: "10707 Corporate Drive",
+        city: "Houston",
+        state: "TX",
+        zip: "77036",
+        country: "United States",
+        phone1: "281-265-8902",
+        phone2: "",
+        phone3: "",
+        fax: "",
+        email: "ereyes@carltonacct.example.com",
+        webpage: "",
+        facebook: "",
+        whatsapp: "",
+        linkedin: "",
+        tiktok: "",
+        companyId: "c1",
+        notes: []
+      }
+    ]
+  };
+
+  let databaseReady = false;
+  let databaseSaveTimer = null;
+  let databaseSaveChain = Promise.resolve();
+
+  function setDatabaseStatus(kind, text) {
+    const status = document.getElementById("dbStatus");
+    const label = document.getElementById("dbStatusText");
+    status.classList.toggle("connected", kind === "connected");
+    status.classList.toggle("error", kind === "error");
+    label.textContent = text;
+  }
+
+  function applyLoadedState(loaded) {
+    const next = loaded && typeof loaded === "object" ? loaded : {};
+    state = {
+      ...state,
+      ...next,
+      companies: Array.isArray(next.companies) ? next.companies : [],
+      people: Array.isArray(next.people) ? next.people : [],
+      lists: Array.isArray(next.lists) ? next.lists : [],
+      sender: { ...state.sender, ...(next.sender && typeof next.sender === "object" ? next.sender : {}) }
+    };
+
+    if (!state.lists.length) {
+      state.lists = [{ id: "list_" + Date.now(), name: "1. Main List", members: [] }];
+    }
+    if (!state.lists.some(list => list.id === state.activeListId)) {
+      state.activeListId = state.lists[0].id;
+    }
+    if (!['commercial', 'people'].includes(state.mode)) state.mode = 'commercial';
+    const pool = state.mode === "commercial" ? state.companies : state.people;
+    if (!pool.some(record => record.id === state.selectedId)) {
+      state.selectedId = pool[0]?.id || null;
+    }
+  }
+
+  async function persistState(silent = true) {
+    clearTimeout(databaseSaveTimer);
+    setDatabaseStatus("", "Saving...");
+
+    databaseSaveChain = databaseSaveChain.catch(() => {}).then(async () => {
+      const response = await fetch("api.php", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state)
+      });
+      if (response.status === 401) {
+        window.location.href = "login.php";
+        throw new Error("Your session expired. Please sign in again.");
+      }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || `Database save failed (${response.status}).`);
+      }
+      databaseReady = true;
+      setDatabaseStatus("connected", "MySQL saved");
+      return result;
+    });
+
+    try {
+      return await databaseSaveChain;
+    } catch (error) {
+      setDatabaseStatus("error", "MySQL error");
+      if (!silent) alert("Could not save to MySQL: " + error.message);
+      throw error;
+    }
+  }
+
+  function queueStateSave() {
+    if (!databaseReady) return;
+    clearTimeout(databaseSaveTimer);
+    setDatabaseStatus("", "Unsaved changes");
+    databaseSaveTimer = setTimeout(() => {
+      persistState(true).catch(error => console.error(error));
+    }, 350);
+  }
+
+  async function initializeApp() {
+    setDatabaseStatus("", "Connecting...");
+    try {
+      const response = await fetch("api.php", { headers: { "Accept": "application/json" } });
+      if (response.status === 401) {
+        window.location.href = "login.php";
+        return;
+      }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error(result.detail || result.error || `Database load failed (${response.status}).`);
+      }
+
+      if (result.hasData && result.state) {
+        applyLoadedState(result.state);
+        databaseReady = true;
+        setDatabaseStatus("connected", "MySQL connected");
+      } else {
+        await persistState(true);
+      }
+    } catch (error) {
+      databaseReady = false;
+      setDatabaseStatus("error", "Offline mode");
+      console.error("MySQL startup failed:", error);
+    }
+
+    document.getElementById("switchCommercial").classList.toggle("active", state.mode === "commercial");
+    document.getElementById("switchPeople").classList.toggle("active", state.mode === "people");
+    setTab(state.tab || "profile");
+    renderList();
+    renderCard();
+    updateReminderBadges();
+  }
+
+  window.addEventListener("pagehide", () => {
+    if (!databaseReady) return;
+    const body = new Blob([JSON.stringify(state)], { type: "application/json" });
+    navigator.sendBeacon("api.php", body);
+  });
+
+  function downloadTextFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportDatabaseJson() {
+    const stamp = getTodayIso();
+    downloadTextFile(`contact-database-backup-${stamp}.json`, JSON.stringify(state, null, 2), "application/json");
+  }
+
+  function triggerImportJson() {
+    const input = document.getElementById("importJsonFileInput");
+    if (input) {
+      input.value = "";
+      input.click();
+    }
+  }
+
+  function handleImportJsonFile(event) {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        if (!Array.isArray(parsed.companies) || !Array.isArray(parsed.people)) {
+          alert("Invalid JSON backup file: missing companies or people arrays.");
+          return;
+        }
+        state = {
+          ...state,
+          ...parsed,
+          companies: parsed.companies,
+          people: parsed.people,
+          lists: Array.isArray(parsed.lists) ? parsed.lists : state.lists,
+          sender: parsed.sender && typeof parsed.sender === "object" ? parsed.sender : state.sender
+        };
+        const pool = state.mode === "commercial" ? state.companies : state.people;
+        if (!pool.some(r => r.id === state.selectedId)) {
+          state.selectedId = pool[0]?.id || null;
+        }
+        renderList();
+        renderCard();
+        if (state.tab === "lists") renderListsTab();
+        if (state.tab === "envelope") updateSingleEnvelope();
+        if (state.tab === "activeReminders") renderActiveRemindersTab();
+        queueStateSave();
+        alert(`Imported ${state.companies.length} commercial record(s) and ${state.people.length} person record(s).`);
+      } catch (err) {
+        alert("Could not parse JSON file: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function csvEscape(val) {
+    const str = String(val ?? "");
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  function exportActiveModeCsv() {
+    const isCommercial = state.mode === "commercial";
+    const rows = isCommercial ? state.companies : state.people;
+    const headers = isCommercial
+      ? ["ID", "Card Type", "Salutation", "Company Name", "Acct #", "Address", "City", "State", "ZIP", "Country", "Phone #1", "Phone #2", "Phone #3", "Fax", "Email", "Webpage", "Facebook", "WhatsApp", "LinkedIn", "TikTok"]
+      : ["ID", "Card Type", "Salutation", "First Name", "Last Name", "Full Name", "Title / Role", "DOB", "Acct #", "Attached Company ID", "Address", "City", "State", "ZIP", "Country", "Phone #1", "Phone #2", "Phone #3", "Fax", "Email", "Webpage", "Facebook", "WhatsApp", "LinkedIn", "TikTok"];
+
+    const lines = [headers.map(csvEscape).join(",")];
+    rows.forEach(r => {
+      const cols = isCommercial
+        ? [r.id, r.cardType, r.salutation, r.name, r.accountNumber, r.address, r.city, r.state, r.zip, r.country, r.phone1, r.phone2, r.phone3, r.fax, r.email, r.webpage, r.facebook, r.whatsapp, r.linkedin, r.tiktok]
+        : [r.id, r.cardType, r.salutation, r.firstName, r.lastName, r.name, r.jobTitle, r.dob, r.accountNumber, r.companyId, r.address, r.city, r.state, r.zip, r.country, r.phone1, r.phone2, r.phone3, r.fax, r.email, r.webpage, r.facebook, r.whatsapp, r.linkedin, r.tiktok];
+      lines.push(cols.map(csvEscape).join(","));
+    });
+
+    const stamp = getTodayIso();
+    downloadTextFile(`${isCommercial ? "commercial" : "people"}-contacts-${stamp}.csv`, lines.join("\n"), "text/csv;charset=utf-8;");
+  }
+
+  function generateNextCommercialAccountNumber() {
+    const existing = new Set(state.companies.map(c => (c.accountNumber || "").trim().toUpperCase()));
+    let candidate = `ACCT-${state.nextCommercialSeq++}`;
+    while (existing.has(candidate.toUpperCase())) {
+      candidate = `ACCT-${state.nextCommercialSeq++}`;
+    }
+    return candidate;
+  }
+
+  function getTodayDate() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function getTodayIso() {
+    const d = getTodayDate();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function calculateApproximateAge(rawDob) {
+    const clean = (rawDob || "").trim();
+    if (!clean) return { inline: "Age: —", detail: "Parsed / Calculated: —" };
+
+    let qualifier = "";
+    let core = clean;
+    const qualMatch = clean.match(/^(ABT|ABOUT|EST|BEF|BEFORE|AFT|AFTER|CA|CIRCA)\b\.?\s*(.*)$/i);
+    if (qualMatch) {
+      qualifier = qualMatch[1].toUpperCase();
+      core = qualMatch[2].trim();
+    }
+
+    const today = getTodayDate();
+    const curYear = today.getFullYear();
+
+    const fullMatch = core.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (fullMatch) {
+      const month = parseInt(fullMatch[1], 10);
+      const day = parseInt(fullMatch[2], 10);
+      const year = parseInt(fullMatch[3], 10);
+      let age = curYear - year;
+      const hadBirthdayThisYear = (today.getMonth() + 1 > month) || ((today.getMonth() + 1 === month) && today.getDate() >= day);
+      if (!hadBirthdayThisYear) age -= 1;
+      return {
+        inline: `Age: ~${age}`,
+        detail: `Parsed / Calculated: ${qualifier ? qualifier + " " : ""}${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}/${year} • Rough age as of today: ~${age} yrs`
+      };
+    }
+
+    const myMatch = core.match(/^(\d{1,2})[\/\-](\d{4})$/);
+    if (myMatch) {
+      const month = parseInt(myMatch[1], 10);
+      const year = parseInt(myMatch[2], 10);
+      let age = curYear - year;
+      if (today.getMonth() + 1 < month) age -= 1;
+      return {
+        inline: `Age: ~${age}`,
+        detail: `Parsed / Calculated: ${qualifier ? qualifier + " " : ""}Month ${String(month).padStart(2, "0")}/${year} • Rough age as of today: ~${age} yrs`
+      };
+    }
+
+    const anyYearMatch = core.match(/\b(\d{4})\b/);
+    if (anyYearMatch) {
+      const year = parseInt(anyYearMatch[1], 10);
+      const approxAge = curYear - year;
+      return {
+        inline: `Age: ~${approxAge}`,
+        detail: `Parsed / Calculated: ${qualifier ? qualifier + " " : ""}${core} • Rough age from year ${year}: ~${approxAge} yrs`
+      };
+    }
+
+    return { inline: "Age: —", detail: `Parsed / Calculated: ${qualifier ? qualifier + " " : ""}${core}` };
+  }
+
+  function updateDobCalcPreview() {
+    const val = document.getElementById("fDob").value;
+    const calc = calculateApproximateAge(val);
+    document.getElementById("dobAgeInline").textContent = calc.inline;
+    document.getElementById("dobCalcDisplay").textContent = calc.detail;
+  }
+
+  function collectActiveReminders() {
+    const items = [];
+    const all = [
+      ...state.companies.map(c => ({ mode: "commercial", record: c })),
+      ...state.people.map(p => ({ mode: "people", record: p }))
+    ];
+    all.forEach(({ mode, record }) => {
+      (record.notes || []).forEach(note => {
+        if (note.dueDate && !note.done) {
+          items.push({ mode, recordId: record.id, recordName: record.name || "(Unnamed)", note });
+        }
+      });
+    });
+    items.sort((a, b) => a.note.dueDate.localeCompare(b.note.dueDate));
+    return items;
+  }
+
+  function updateReminderBadges() {
+    document.getElementById("topReminderCount").textContent = collectActiveReminders().length;
+  }
+
+  function setMode(newMode) {
+    state.mode = newMode;
+    document.getElementById("switchCommercial").classList.toggle("active", newMode === "commercial");
+    document.getElementById("switchPeople").classList.toggle("active", newMode === "people");
+    const pool = newMode === "commercial" ? state.companies : state.people;
+    if (!pool.some(r => r.id === state.selectedId)) {
+      state.selectedId = pool.length ? pool[0].id : null;
+    }
+    if (state.tab === "activeReminders") setTab("profile");
+    renderList();
+    renderCard();
+    queueStateSave();
+  }
+
+  function setTab(tabName) {
+    state.tab = tabName;
+    document.getElementById("tabProfileBtn").classList.toggle("active", tabName === "profile");
+    document.getElementById("tabNotesBtn").classList.toggle("active", tabName === "notes");
+    document.getElementById("tabListsBtn").classList.toggle("active", tabName === "lists");
+    document.getElementById("tabEnvelopeBtn").classList.toggle("active", tabName === "envelope");
+    document.getElementById("tabProfile").classList.toggle("hidden", tabName !== "profile");
+    document.getElementById("tabNotes").classList.toggle("hidden", tabName !== "notes");
+    document.getElementById("tabLists").classList.toggle("hidden", tabName !== "lists");
+    document.getElementById("tabEnvelope").classList.toggle("hidden", tabName !== "envelope");
+    document.getElementById("tabActiveReminders").classList.toggle("hidden", tabName !== "activeReminders");
+    if (tabName === "lists") renderListsTab();
+    if (tabName === "envelope") updateSingleEnvelope();
+    if (tabName === "activeReminders") renderActiveRemindersTab();
+    queueStateSave();
+  }
+
+  function openActiveRemindersView() {
+    document.querySelectorAll(".tabs-bar .tab-btn").forEach(b => b.classList.remove("active"));
+    setTab("activeReminders");
+  }
+
+  function getCurrentRecord() {
+    const pool = state.mode === "commercial" ? state.companies : state.people;
+    return pool.find(r => r.id === state.selectedId) || null;
+  }
+
+  function renderList() {
+    const q = (document.getElementById("searchBox").value || "").toLowerCase().trim();
+    const pool = state.mode === "commercial" ? state.companies : state.people;
+    const listEl = document.getElementById("recordList");
+    listEl.innerHTML = "";
+
+    const filtered = pool.filter(r => {
+      const hay = `${r.name} ${r.cardType || ""} ${r.accountNumber} ${r.jobTitle || ""} ${r.phone1} ${r.email} ${r.city} ${r.state} ${r.country || ""}`.toLowerCase();
+      return !q || hay.includes(q);
+    });
+
+    filtered.forEach(r => {
+      const div = document.createElement("div");
+      div.className = "record-item" + (r.id === state.selectedId ? " active" : "");
+      const sub = [r.cardType || "", r.jobTitle || "", r.accountNumber ? `Acct #${r.accountNumber}` : "", [r.city, r.state].filter(Boolean).join(", ")].filter(Boolean).join(" • ");
+      div.innerHTML = `<div>${escapeHtml(r.name || "(Unnamed)")}</div><div class="record-sub">${escapeHtml(sub || r.email || "")}</div>`;
+      div.onclick = () => {
+        state.selectedId = r.id;
+        if (state.tab === "activeReminders") setTab("profile");
+        renderList();
+        renderCard();
+        queueStateSave();
+      };
+      listEl.appendChild(div);
+    });
+  }
+
+  function populatePeopleXrefSelect() {
+    const search = (document.getElementById("peopleXrefSearch")?.value || "").toLowerCase().trim();
+    const sel = document.getElementById("peopleXrefSelect");
+    if (!sel) return;
+    const currentVal = sel.value;
+
+    const matches = state.people.filter(p => {
+      const hay = `${p.name || ""} ${p.jobTitle || ""} ${p.phone1 || ""} ${p.email || ""} ${p.city || ""} ${p.state || ""}`.toLowerCase();
+      return !search || hay.includes(search);
+    });
+
+    sel.innerHTML = `<option value="">-- Select a Person Record (${matches.length} available) --</option>` +
+      matches.map(p => {
+        const meta = [p.jobTitle || "No title", p.phone1 || p.email || ""].filter(Boolean).join(" • ");
+        return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(meta)})</option>`;
+      }).join("");
+
+    if (matches.some(m => m.id === currentVal)) {
+      sel.value = currentVal;
+    }
+  }
+
+  function attachPersonToCurrentCompany() {
+    const comp = getCurrentRecord();
+    if (!comp || state.mode !== "commercial") return;
+    const personId = document.getElementById("peopleXrefSelect").value;
+    const titleInput = (document.getElementById("peopleXrefTitleInput").value || "").trim();
+    const person = state.people.find(p => p.id === personId);
+    if (!person) return;
+
+    const oldCompanyId = person.companyId || "";
+    const oldTitle = person.jobTitle || "";
+    const newTitle = titleInput || person.jobTitle || "Employee";
+
+    person.companyId = comp.id;
+    person.jobTitle = newTitle;
+
+    if (oldCompanyId !== comp.id || oldTitle !== newTitle) {
+      comp.notes = comp.notes || [];
+      comp.notes.unshift({
+        id: "audit_" + Date.now(),
+        text: `Cross-referenced Person "${person.name}" (${newTitle}) to Commercial record "${comp.name}"`,
+        dueDate: "",
+        repeat: "none",
+        done: false,
+        isAudit: true,
+        createdAt: new Date().toISOString().replace("T", " ").slice(0, 16)
+      });
+    }
+
+    document.getElementById("peopleXrefTitleInput").value = "";
+    renderCard();
+    queueStateSave();
+  }
+
+  function unlinkPersonFromCurrentCompany(personId) {
+    const comp = getCurrentRecord();
+    const person = state.people.find(p => p.id === personId);
+    if (!person || !comp) return;
+    const oldTitle = person.jobTitle || "Employee";
+    person.companyId = "";
+    comp.notes = comp.notes || [];
+    comp.notes.unshift({
+      id: "audit_" + Date.now(),
+      text: `Removed cross-reference for Person "${person.name}" (${oldTitle}) from "${comp.name}"`,
+      dueDate: "",
+      repeat: "none",
+      done: false,
+      isAudit: true,
+      createdAt: new Date().toISOString().replace("T", " ").slice(0, 16)
+    });
+    renderCard();
+    queueStateSave();
+  }
+
+  function renderAttachedPeopleGrid(companyId) {
+    const grid = document.getElementById("attachedPeopleThreeColGrid");
+    const countEl = document.getElementById("attachedPeopleCount");
+    const attached = state.people.filter(p => p.companyId === companyId);
+    countEl.textContent = attached.length;
+
+    if (!attached.length) {
+      grid.innerHTML = `<div style="grid-column:1 / -1; color:#627d98; padding:8px; background:#ffffff; border:1px solid #d9e2ec; border-radius:3px;">No people or employees linked to this commercial record yet. Use the search box and "+ Link Person" above to add an Owner, President, VP, or employee.</div>`;
+      return;
+    }
+
+    grid.innerHTML = attached.map(p => {
+      const contactLine = [p.phone1, p.email].filter(Boolean).join(" • ") || "No phone/email listed";
+      return `
+        <div class="person-xref-card">
+          <div>
+            <button class="person-xref-name-btn" type="button" onclick="jumpToRecord('people','${p.id}')">${escapeHtml(p.name || "(Unnamed)")}</button>
+            <div><span class="person-xref-title">${escapeHtml(p.jobTitle || "Employee / Contact")}</span></div>
+            <div class="person-xref-meta" style="margin-top:5px;">${escapeHtml(contactLine)}</div>
+          </div>
+          <div class="person-xref-actions">
+            <button class="btn btn-primary" type="button" onclick="jumpToRecord('people','${p.id}')">Open People Record</button>
+            <button class="btn" type="button" onclick="unlinkPersonFromCurrentCompany('${p.id}')">Unlink</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderCard() {
+    const rec = getCurrentRecord();
+    const isCommercial = state.mode === "commercial";
+    document.getElementById("rowCardType").classList.remove("hidden");
+    document.getElementById("rowCompanyName").classList.toggle("hidden", !isCommercial);
+    document.getElementById("rowFirstName").classList.toggle("hidden", isCommercial);
+    document.getElementById("rowLastName").classList.toggle("hidden", isCommercial);
+    document.getElementById("rowDob").classList.toggle("hidden", isCommercial);
+    document.getElementById("dobCalcDisplay").classList.toggle("hidden", isCommercial);
+    document.getElementById("commercialAcctNote").classList.toggle("hidden", !isCommercial);
+    document.getElementById("personLinkSection").classList.toggle("hidden", isCommercial);
+    document.getElementById("commercialPeopleXrefSection").classList.toggle("hidden", !isCommercial);
+
+    const companySelect = document.getElementById("fLinkedCompany");
+    companySelect.innerHTML = `<option value="">-- None --</option>`;
+    state.companies.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = c.name;
+      companySelect.appendChild(opt);
+    });
+
+    if (!rec) return;
+    if (isCommercial && !(rec.accountNumber || "").trim()) {
+      rec.accountNumber = generateNextCommercialAccountNumber();
+      queueStateSave();
+    }
+
+    document.getElementById("cardHeading").textContent = `${isCommercial ? "Commercial" : "Person"} Card — ${rec.name || "Untitled"}`;
+    document.getElementById("fCardType").value = rec.cardType || (isCommercial ? "Customer" : "Personal");
+    document.getElementById("fSalutation").value = rec.salutation || "";
+    document.getElementById("fName").value = rec.name || "";
+    document.getElementById("fFirstName").value = rec.firstName || "";
+    document.getElementById("fLastName").value = rec.lastName || "";
+    document.getElementById("fDob").value = isCommercial ? "" : (rec.dob || "");
+    if (!isCommercial) updateDobCalcPreview();
+    document.getElementById("fAccountNumber").value = rec.accountNumber || "";
+    document.getElementById("fAddress").value = rec.address || "";
+    document.getElementById("fCity").value = rec.city || "";
+    document.getElementById("fState").value = rec.state || "";
+    document.getElementById("fZip").value = rec.zip || "";
+    document.getElementById("fCountry").value = rec.country || "";
+    document.getElementById("fPhone1").value = rec.phone1 || "";
+    document.getElementById("fPhone2").value = rec.phone2 || "";
+    document.getElementById("fPhone3").value = rec.phone3 || "";
+    document.getElementById("fFax").value = rec.fax || "";
+    document.getElementById("fEmail").value = rec.email || "";
+    document.getElementById("fWebpage").value = rec.webpage || "";
+    document.getElementById("fFacebook").value = rec.facebook || "";
+    document.getElementById("fWhatsApp").value = rec.whatsapp || "";
+    document.getElementById("fLinkedIn").value = rec.linkedin || "";
+    document.getElementById("fTikTok").value = rec.tiktok || "";
+
+    if (!isCommercial) {
+      companySelect.value = rec.companyId || "";
+      document.getElementById("fPersonRoleTitle").value = rec.jobTitle || "";
+    } else {
+      populatePeopleXrefSelect();
+      renderAttachedPeopleGrid(rec.id);
+    }
+
+    refreshActionLinks();
+    renderNotes();
+    updateReminderBadges();
+    if (state.tab === "envelope") updateSingleEnvelope();
+  }
+
+  function createList() {
+    const input = document.getElementById("newListNameInput");
+    const raw = (input.value || "").trim();
+    const num = state.lists.length + 1;
+    const name = raw ? `${num}. ${raw}` : `${num}. List ${num}`;
+    const id = "list_" + Date.now();
+    state.lists.push({ id, name, members: [] });
+    state.activeListId = id;
+    input.value = "";
+    renderListsTab();
+    queueStateSave();
+  }
+
+  function selectList(id) {
+    state.activeListId = id;
+    renderListsTab();
+    queueStateSave();
+  }
+
+  function addCurrentRecordToList() {
+    const rec = getCurrentRecord();
+    const list = state.lists.find(l => l.id === state.activeListId) || state.lists[0];
+    if (!rec || !list) return;
+    const exists = list.members.some(m => m.mode === state.mode && m.id === rec.id);
+    if (!exists) {
+      list.members.push({ mode: state.mode, id: rec.id });
+      queueStateSave();
+    }
+    renderListsTab();
+  }
+
+  function removeMemberFromList(idx) {
+    const list = state.lists.find(l => l.id === state.activeListId);
+    if (!list) return;
+    list.members.splice(idx, 1);
+    renderListsTab();
+    queueStateSave();
+  }
+
+  function renderListsTab() {
+    const sel = document.getElementById("activeListSelect");
+    sel.innerHTML = state.lists.map(l => `<option value="${escapeHtml(l.id)}"${l.id === state.activeListId ? " selected" : ""}>${escapeHtml(l.name)} (${l.members.length})</option>`).join("");
+    const active = state.lists.find(l => l.id === state.activeListId) || state.lists[0];
+    const box = document.getElementById("activeListMembers");
+    if (!active || !active.members.length) {
+      box.innerHTML = `<div style="padding:10px; color:#627d98;">No records in this list yet.</div>`;
+      return;
+    }
+    box.innerHTML = active.members.map((m, idx) => {
+      const pool = m.mode === "commercial" ? state.companies : state.people;
+      const rec = pool.find(r => r.id === m.id);
+      const title = rec ? rec.name : "(Deleted Record)";
+      return `<div class="list-member-item"><div><button class="record-link-btn" type="button" onclick="jumpToRecord('${m.mode}','${m.id}')">${escapeHtml(title)}</button> <span style="font-size:11px; color:#486581;">(${m.mode === "commercial" ? "Commercial" : "Person"})</span></div><button class="btn" type="button" onclick="removeMemberFromList(${idx})">Remove</button></div>`;
+    }).join("");
+  }
+
+  function updateSingleEnvelope() {
+    document.getElementById("fromName").value = state.sender.name;
+    document.getElementById("fromStreet").value = state.sender.street;
+    document.getElementById("fromCityStateZip").value = state.sender.cityStateZip;
+    document.getElementById("fromPhone").value = state.sender.phone;
+
+    renderEnvelopePreview();
+  }
+
+  function updateSenderFromForm() {
+    state.sender = {
+      name: document.getElementById("fromName").value.trim(),
+      street: document.getElementById("fromStreet").value.trim(),
+      cityStateZip: document.getElementById("fromCityStateZip").value.trim(),
+      phone: document.getElementById("fromPhone").value.trim()
+    };
+    renderEnvelopePreview();
+    queueStateSave();
+  }
+
+  function renderEnvelopePreview() {
+    const fromLines = [state.sender.name, state.sender.street, state.sender.cityStateZip, state.sender.phone].filter(Boolean);
+    document.getElementById("singleEnvFrom").innerHTML = fromLines.map(escapeHtml).join("<br>") || "<em>Your Return Address</em>";
+
+    const rec = getCurrentRecord();
+    if (!rec) {
+      document.getElementById("singleEnvTo").innerHTML = "<em>No record selected</em>";
+      return;
+    }
+    const line1 = [rec.salutation, rec.name].filter(Boolean).join(" ");
+    const csz = [rec.city, rec.state].filter(Boolean).join(", ") + (rec.zip ? ` ${rec.zip}` : "");
+    const countryLine = (rec.country && !/^united states$/i.test(rec.country.trim())) ? rec.country.trim() : "";
+    const toLines = [line1, rec.address, csz.trim(), countryLine].filter(Boolean);
+    document.getElementById("singleEnvTo").innerHTML = toLines.map(escapeHtml).join("<br>");
+  }
+
+  function normalizeUrl(raw) {
+    const val = (raw || "").trim();
+    if (!val) return "";
+    return /^https?:\/\//i.test(val) ? val : "https://" + val;
+  }
+
+  function configureSameTabLink(el, url) {
+    el.setAttribute("target", "_self");
+    if (url) {
+      el.href = url;
+      el.style.opacity = "1";
+      el.style.pointerEvents = "auto";
+    } else {
+      el.href = "javascript:void(0)";
+      el.style.opacity = "0.4";
+      el.style.pointerEvents = "none";
+    }
+  }
+
+  function refreshActionLinks() {
+    const email = (document.getElementById("fEmail").value || "").trim();
+    const mailLink = document.getElementById("fMailtoLink");
+    mailLink.setAttribute("target", "_self");
+    mailLink.href = email ? `mailto:${encodeURIComponent(email)}` : "mailto:";
+    mailLink.style.opacity = email ? "1" : "0.4";
+    mailLink.style.pointerEvents = email ? "auto" : "none";
+
+    configureSameTabLink(document.getElementById("fWebpageLink"), normalizeUrl(document.getElementById("fWebpage").value));
+    configureSameTabLink(document.getElementById("fFacebookLink"), normalizeUrl(document.getElementById("fFacebook").value));
+    configureSameTabLink(document.getElementById("fWhatsAppLink"), normalizeUrl(document.getElementById("fWhatsApp").value));
+    configureSameTabLink(document.getElementById("fLinkedInLink"), normalizeUrl(document.getElementById("fLinkedIn").value));
+    configureSameTabLink(document.getElementById("fTikTokLink"), normalizeUrl(document.getElementById("fTikTok").value));
+  }
+
+  function buildFormValuesForCurrentRecord() {
+    const isCommercial = state.mode === "commercial";
+    return {
+      cardType: document.getElementById("fCardType").value,
+      salutation: document.getElementById("fSalutation").value.trim(),
+      name: isCommercial
+        ? document.getElementById("fName").value.trim()
+        : [document.getElementById("fFirstName").value.trim(), document.getElementById("fLastName").value.trim()].filter(Boolean).join(" ").trim(),
+      firstName: isCommercial ? "" : document.getElementById("fFirstName").value.trim(),
+      lastName: isCommercial ? "" : document.getElementById("fLastName").value.trim(),
+      jobTitle: isCommercial ? "" : document.getElementById("fPersonRoleTitle").value.trim(),
+      dob: isCommercial ? "" : document.getElementById("fDob").value.trim(),
+      accountNumber: document.getElementById("fAccountNumber").value.trim(),
+      address: document.getElementById("fAddress").value.trim(),
+      city: document.getElementById("fCity").value.trim(),
+      state: document.getElementById("fState").value.trim(),
+      zip: document.getElementById("fZip").value.trim(),
+      country: document.getElementById("fCountry").value.trim(),
+      phone1: document.getElementById("fPhone1").value.trim(),
+      phone2: document.getElementById("fPhone2").value.trim(),
+      phone3: document.getElementById("fPhone3").value.trim(),
+      fax: document.getElementById("fFax").value.trim(),
+      email: document.getElementById("fEmail").value.trim(),
+      webpage: document.getElementById("fWebpage").value.trim(),
+      facebook: document.getElementById("fFacebook").value.trim(),
+      whatsapp: document.getElementById("fWhatsApp").value.trim(),
+      linkedin: document.getElementById("fLinkedIn").value.trim(),
+      tiktok: document.getElementById("fTikTok").value.trim(),
+      companyId: isCommercial ? "" : document.getElementById("fLinkedCompany").value
+    };
+  }
+
+  function hasUnsavedPersonChanges() {
+    const rec = getCurrentRecord();
+    if (!rec || state.mode !== "people") return false;
+    const nextValues = buildFormValuesForCurrentRecord();
+    const keys = [
+      "cardType", "salutation", "name", "firstName", "lastName", "jobTitle", "dob",
+      "accountNumber", "address", "city", "state", "zip", "country",
+      "phone1", "phone2", "phone3", "fax", "email", "webpage",
+      "facebook", "whatsapp", "linkedin", "tiktok", "companyId"
+    ];
+    return keys.some(k => ((rec[k] || "").trim()) !== ((nextValues[k] || "").trim()));
+  }
+
+  function openLinkedCompany() {
+    const compId = document.getElementById("fLinkedCompany").value;
+    if (!compId) return;
+
+    if (state.mode === "people" && hasUnsavedPersonChanges()) {
+      alert("This person record has not been saved yet. Save the record before opening the attached commercial company.");
+      return;
+    }
+
+    jumpToRecord("commercial", compId);
+  }
+
+  function jumpToRecord(mode, id) {
+    state.mode = mode;
+    state.selectedId = id;
+    document.getElementById("switchCommercial").classList.toggle("active", mode === "commercial");
+    document.getElementById("switchPeople").classList.toggle("active", mode === "people");
+    setTab("profile");
+    renderList();
+    renderCard();
+  }
+
+  function createNewRecord() {
+    const isCommercial = state.mode === "commercial";
+    const id = (isCommercial ? "c" : "p") + Date.now();
+    const rec = {
+      id,
+      cardType: isCommercial ? "Customer" : "Personal",
+      salutation: "",
+      firstName: isCommercial ? "" : "New",
+      lastName: isCommercial ? "" : "Person",
+      name: isCommercial ? "New Company" : "New Person",
+      jobTitle: isCommercial ? "" : "Employee",
+      dob: "",
+      accountNumber: isCommercial ? generateNextCommercialAccountNumber() : "",
+      address: "",
+      city: "",
+      state: "",
+      zip: "",
+      country: "United States",
+      phone1: "",
+      phone2: "",
+      phone3: "",
+      fax: "",
+      email: "",
+      webpage: "",
+      facebook: "",
+      whatsapp: "",
+      linkedin: "",
+      tiktok: "",
+      companyId: "",
+      notes: []
+    };
+    if (isCommercial) state.companies.unshift(rec);
+    else state.people.unshift(rec);
+    state.selectedId = id;
+    setTab("profile");
+    renderList();
+    renderCard();
+    queueStateSave();
+  }
+
+  async function saveCurrentRecord(silent = false) {
+    const rec = getCurrentRecord();
+    if (!rec) return false;
+    const isCommercial = state.mode === "commercial";
+    const nextValues = buildFormValuesForCurrentRecord();
+
+    const labels = {
+      cardType: "Card Type",
+      salutation: "Salutation",
+      name: isCommercial ? "Company Name" : "Full Name",
+      jobTitle: "Title / Role",
+      dob: "DOB",
+      accountNumber: "Acct #",
+      address: "Address",
+      city: "City",
+      state: "State",
+      zip: "ZIP",
+      country: "Country",
+      phone1: "Phone #1",
+      phone2: "Phone #2",
+      phone3: "Phone #3",
+      fax: "Fax Number",
+      email: "Email",
+      webpage: "Webpage",
+      facebook: "Facebook",
+      whatsapp: "WhatsApp",
+      linkedin: "LinkedIn",
+      tiktok: "TikTok"
+    };
+
+    const changes = [];
+    Object.keys(labels).forEach(key => {
+      const oldVal = (rec[key] || "").trim();
+      const newVal = (nextValues[key] || "").trim();
+      if (oldVal !== newVal) {
+        changes.push(`${labels[key]}: "${oldVal || "(blank)"}" -> "${newVal || "(blank)"}"`);
+      }
+    });
+
+    Object.assign(rec, nextValues);
+    if (isCommercial) rec.dob = "";
+
+    if (changes.length) {
+      rec.notes = rec.notes || [];
+      rec.notes.unshift({
+        id: "audit_" + Date.now(),
+        text: `Changed ${changes.join(" | ")}`,
+        dueDate: "",
+        repeat: "none",
+        done: false,
+        isAudit: true,
+        createdAt: new Date().toISOString().replace("T", " ").slice(0, 16)
+      });
+    }
+
+    renderList();
+    renderCard();
+    try {
+      await persistState(false);
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+    if (!silent) {
+      alert(changes.length
+        ? `Saved changes and added ${changes.length} audit note(s) recording the old data.`
+        : "Saved record.");
+    }
+    return true;
+  }
+
+  function deleteCurrentRecord() {
+    const rec = getCurrentRecord();
+    if (!rec || !confirm(`Delete "${rec.name}"?`)) return;
+    if (state.mode === "commercial") {
+      state.companies = state.companies.filter(c => c.id !== rec.id);
+      state.people.forEach(p => { if (p.companyId === rec.id) p.companyId = ""; });
+      state.selectedId = state.companies[0]?.id || null;
+    } else {
+      state.people = state.people.filter(p => p.id !== rec.id);
+      state.selectedId = state.people[0]?.id || null;
+    }
+    state.lists.forEach(list => {
+      list.members = (list.members || []).filter(member => !(member.mode === state.mode && member.id === rec.id));
+    });
+    renderList();
+    renderCard();
+    queueStateSave();
+  }
+
+  function addNote() {
+    const rec = getCurrentRecord();
+    if (!rec) return;
+    const text = document.getElementById("nText").value.trim();
+    const dueDate = document.getElementById("nDueDate").value;
+    const repeat = document.getElementById("nRepeat").value;
+    if (!text) return;
+    rec.notes = rec.notes || [];
+    rec.notes.unshift({
+      id: "n" + Date.now(),
+      text,
+      dueDate,
+      repeat,
+      done: false,
+      isAudit: false,
+      createdAt: new Date().toISOString().replace("T", " ").slice(0, 16)
+    });
+    document.getElementById("nText").value = "";
+    document.getElementById("nDueDate").value = "";
+    document.getElementById("nRepeat").value = "none";
+    renderNotes();
+    updateReminderBadges();
+    queueStateSave();
+  }
+
+  function completeReminder(mode, recordId, noteId) {
+    const pool = mode === "commercial" ? state.companies : state.people;
+    const rec = pool.find(r => r.id === recordId);
+    const note = rec?.notes?.find(n => n.id === noteId);
+    if (!note) return;
+
+    if (note.repeat && note.repeat !== "none" && note.dueDate) {
+      const parts = note.dueDate.split("-").map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      if (note.repeat === "weekly") d.setDate(d.getDate() + 7);
+      if (note.repeat === "monthly") d.setMonth(d.getMonth() + 1);
+      if (note.repeat === "quarterly") d.setMonth(d.getMonth() + 3);
+      if (note.repeat === "yearly") d.setFullYear(d.getFullYear() + 1);
+      note.dueDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      note.done = false;
+    } else {
+      note.done = true;
+      note.dueDate = "";
+    }
+
+    renderNotes();
+    updateReminderBadges();
+    if (state.tab === "activeReminders") renderActiveRemindersTab();
+    queueStateSave();
+  }
+
+  function renderNotes() {
+    const rec = getCurrentRecord();
+    const wrap = document.getElementById("notesList");
+    if (!rec || !rec.notes || !rec.notes.length) {
+      wrap.innerHTML = `<div style="color:#627d98;">No notes on this record yet.</div>`;
+      return;
+    }
+    const today = getTodayIso();
+    wrap.innerHTML = rec.notes.map(n => {
+      const active = n.dueDate && !n.done;
+      const isOverdue = active && n.dueDate < today;
+      const badge = active
+        ? `<span class="${isOverdue ? "overdue-badge" : "reminder-badge"}">${isOverdue ? "Overdue Reminder" : "Reminder"}: ${escapeHtml(n.dueDate)} (${escapeHtml(n.repeat)})</span>`
+        : (n.done ? `<span class="done-badge">Completed</span>` : "");
+      const btn = active
+        ? `<button class="btn btn-success" type="button" onclick="completeReminder('${state.mode}','${rec.id}','${n.id}')">Mark Done</button>`
+        : "";
+      return `<div class="note-item${n.isAudit ? " audit-note" : ""}"><div><div style="font-weight:bold;">${escapeHtml(n.text)}</div><div style="font-size:11px; color:#486581;">${escapeHtml(n.createdAt)}${n.isAudit ? " • Auto-logged change history" : ""}</div>${badge}</div><div>${btn}</div></div>`;
+    }).join("");
+  }
+
+  function renderActiveRemindersTab() {
+    const filter = (document.getElementById("reminderFilterInput")?.value || "").toLowerCase().trim();
+    const tbody = document.getElementById("activeRemindersTableBody");
+    const today = getTodayIso();
+
+    const rows = collectActiveReminders().filter(item => {
+      if (!filter) return true;
+      return `${item.recordName} ${item.note.text} ${item.note.dueDate} ${item.mode}`.toLowerCase().includes(filter);
+    });
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="color:#627d98; padding:10px;">No notes with active reminder dates right now.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(item => {
+      const isOverdue = item.note.dueDate < today;
+      const dateClass = isOverdue ? "overdue-badge" : "reminder-badge";
+      return `
+        <tr>
+          <td><span class="${dateClass}">${escapeHtml(item.note.dueDate)}</span>${isOverdue ? " <strong style='color:#9b1c1c;'>(Overdue)</strong>" : ""}</td>
+          <td>${escapeHtml(item.note.repeat === "none" ? "One-time" : item.note.repeat)}</td>
+          <td>
+            <button class="record-link-btn" type="button" onclick="jumpToRecord('${item.mode}','${item.recordId}')">${escapeHtml(item.recordName)}</button>
+            <div style="font-size:11px; color:#486581;">${item.mode === "commercial" ? "Commercial" : "Person"}</div>
+          </td>
+          <td>${escapeHtml(item.note.text)}</td>
+          <td><button class="btn btn-success" type="button" onclick="completeReminder('${item.mode}','${item.recordId}','${item.note.id}')">Mark Done</button></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  initializeApp();
+</script>
+</body>
+</html>

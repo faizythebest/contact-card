@@ -1,0 +1,6 @@
+DirectoryIndex index.php
+
+<FilesMatch "^(\.env(?:\.example)?|index\.html)$">
+    Require all denied
+</FilesMatch>
+
