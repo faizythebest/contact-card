@@ -562,6 +562,56 @@
       text-align: left;
     }
 
+    .employee-create-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .employee-create-row input {
+      flex: 1;
+      min-width: 220px;
+      padding: 7px 9px;
+      border: 1px solid #829ab1;
+      border-radius: 3px;
+      font-size: 13px;
+    }
+    .generated-password-box {
+      margin: 10px 0 14px;
+      padding: 10px 12px;
+      border: 1px solid #68a7d3;
+      border-left: 4px solid #1e6fa8;
+      background: #ebf8ff;
+      border-radius: 3px;
+      line-height: 1.5;
+    }
+    .generated-password-value {
+      display: inline-block;
+      margin: 3px 6px 0 0;
+      padding: 4px 7px;
+      background: #ffffff;
+      border: 1px solid #9fb3c8;
+      font-family: Consolas, monospace;
+      font-size: 14px;
+      font-weight: bold;
+      user-select: all;
+    }
+    .employees-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .employees-table th,
+    .employees-table td {
+      padding: 8px;
+      border: 1px solid #bcccdc;
+      text-align: left;
+      vertical-align: middle;
+    }
+    .employees-table th { background: #e4e7eb; }
+    .employee-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .employee-status-active { color: #12643b; font-weight: bold; }
+    .employee-status-inactive { color: #9b1c1c; font-weight: bold; }
+
     .hidden { display: none; }
 
     @media (max-width: 1100px) {
@@ -619,7 +669,7 @@
       .header-io-group {
         grid-column: 1 / -1;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         padding: 7px 0 0;
         border-left: 0;
         border-top: 1px solid #486581;
@@ -685,6 +735,9 @@
       .person-xref-actions .btn { width: 100%; }
       .note-item { align-items: flex-start; flex-direction: column; }
       #reminderFilterInput { width: 100% !important; max-width: 100%; min-height: 38px; font-size: 16px !important; }
+      .employee-create-row { align-items: stretch; flex-direction: column; }
+      .employee-create-row input { width: 100%; min-width: 0; min-height: 38px; font-size: 16px; }
+      .employees-table { min-width: 650px; }
       .lists-top-row { align-items: stretch; flex-direction: column; }
       .lists-top-row > * { width: 100% !important; min-width: 0 !important; }
       .list-member-item { align-items: flex-start; gap: 8px; }
@@ -745,8 +798,10 @@
       <div class="header-io-group" aria-label="Import and Export Controls">
         <button class="btn" type="button" onclick="exportDatabaseJson()">Export JSON</button>
         <button class="btn" type="button" onclick="triggerImportJson()">Import JSON</button>
+        <button class="btn" type="button" onclick="triggerImportCsv()">Import CSV</button>
         <button class="btn" type="button" onclick="exportActiveModeCsv()">Export CSV</button>
         <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden" onchange="handleImportJsonFile(event)" />
+        <input type="file" id="importCsvFileInput" accept=".csv,text/csv" class="hidden" onchange="handleImportCsvFile(event)" />
       </div>
     </div>
   </div>
@@ -773,6 +828,7 @@
         <button class="tab-btn" id="tabNotesBtn" type="button" onclick="setTab('notes')">Notes &amp; Recurring Reminders</button>
         <button class="tab-btn" id="tabListsBtn" type="button" onclick="setTab('lists')">Lists</button>
         <button class="tab-btn" id="tabEnvelopeBtn" type="button" onclick="setTab('envelope')">Print Envelope</button>
+        <button class="tab-btn hidden" id="tabEmployeesBtn" type="button" onclick="setTab('employees')">Employees &amp; Access</button>
       </div>
 
       <!-- SECTION 4: PROFILE & LINKS TAB -->
@@ -1030,6 +1086,29 @@
           <tbody id="activeRemindersTableBody"></tbody>
         </table>
       </div>
+
+      <!-- SECTION 9: EMPLOYEE ACCESS ADMINISTRATION -->
+      <div id="tabEmployees" class="panel-box hidden">
+        <div>
+          <strong style="font-size:14px;">Employee Access</strong>
+          <div style="margin-top:3px; color:#486581;">Authorize an employee email, deactivate access when someone leaves, or create a replacement password to send manually.</div>
+        </div>
+        <div class="employee-create-row">
+          <input id="employeeEmailInput" type="email" placeholder="employee@example.com" autocomplete="off" />
+          <button class="btn btn-primary" type="button" onclick="createEmployeeAccess()">Create Employee</button>
+        </div>
+        <div id="generatedPasswordBox" class="generated-password-box hidden" role="status">
+          <div><strong>Send these credentials manually:</strong> <span id="generatedEmployeeEmail"></span></div>
+          <span id="generatedEmployeePassword" class="generated-password-value"></span>
+          <button class="btn" type="button" onclick="copyGeneratedPassword()">Copy Password</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="employees-table">
+            <thead><tr><th>Authorized Email</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="employeesTableBody"><tr><td colspan="4">Loading employees...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1180,6 +1259,10 @@
   let databaseReady = false;
   let databaseSaveTimer = null;
   let databaseSaveChain = Promise.resolve();
+  let lastSavedState = null;
+  let currentSessionUser = { username: "", isAdmin: false };
+  let employees = [];
+  const LIST_RENDER_LIMIT = 300;
 
   function setDatabaseStatus(kind, text) {
     const status = document.getElementById("dbStatus");
@@ -1211,17 +1294,52 @@
     if (!pool.some(record => record.id === state.selectedId)) {
       state.selectedId = pool[0]?.id || null;
     }
+    lastSavedState = JSON.parse(JSON.stringify(state));
+  }
+
+  function buildRecordChanges(previousRecords, currentRecords) {
+    const previous = new Map((previousRecords || []).map(record => [record.id, record]));
+    const currentIds = new Set();
+    const upsert = [];
+    currentRecords.forEach((record, sortOrder) => {
+      currentIds.add(record.id);
+      const old = previous.get(record.id);
+      if (!old || JSON.stringify(old) !== JSON.stringify(record)) {
+        upsert.push({ record, sortOrder });
+      }
+    });
+    const remove = [...previous.keys()].filter(id => !currentIds.has(id));
+    return { upsert, remove };
+  }
+
+  function buildStatePatch(previous, current) {
+    return {
+      companies: buildRecordChanges(previous?.companies || [], current.companies || []),
+      people: buildRecordChanges(previous?.people || [], current.people || []),
+      lists: current.lists || [],
+      meta: {
+        mode: current.mode,
+        tab: current.tab,
+        selectedId: current.selectedId,
+        activeListId: current.activeListId,
+        nextCommercialSeq: current.nextCommercialSeq,
+        sender: current.sender
+      }
+    };
   }
 
   async function persistState(silent = true) {
     clearTimeout(databaseSaveTimer);
     setDatabaseStatus("", "Saving...");
+    const snapshot = JSON.parse(JSON.stringify(state));
+    const usePatch = lastSavedState !== null;
+    const payload = usePatch ? buildStatePatch(lastSavedState, snapshot) : snapshot;
 
     databaseSaveChain = databaseSaveChain.catch(() => {}).then(async () => {
       const response = await fetch("api.php", {
-        method: "PUT",
+        method: usePatch ? "PATCH" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state)
+        body: JSON.stringify(payload)
       });
       if (response.status === 401) {
         window.location.href = "login.php";
@@ -1232,6 +1350,7 @@
         throw new Error(result.error || `Database save failed (${response.status}).`);
       }
       databaseReady = true;
+      lastSavedState = snapshot;
       setDatabaseStatus("connected", "MySQL saved");
       return result;
     });
@@ -1254,9 +1373,22 @@
     }, 350);
   }
 
+  async function loadSessionAccess() {
+    const response = await fetch("api.php?action=session", { headers: { "Accept": "application/json" } });
+    if (response.status === 401) {
+      window.location.href = "login.php";
+      return;
+    }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.error || "Could not load session details.");
+    currentSessionUser = result.user || currentSessionUser;
+    document.getElementById("tabEmployeesBtn").classList.toggle("hidden", !currentSessionUser.isAdmin);
+  }
+
   async function initializeApp() {
     setDatabaseStatus("", "Connecting...");
     try {
+      await loadSessionAccess();
       const response = await fetch("api.php", { headers: { "Accept": "application/json" } });
       if (response.status === 401) {
         window.location.href = "login.php";
@@ -1282,6 +1414,7 @@
 
     document.getElementById("switchCommercial").classList.toggle("active", state.mode === "commercial");
     document.getElementById("switchPeople").classList.toggle("active", state.mode === "people");
+    if (state.tab === "employees" && !currentSessionUser.isAdmin) state.tab = "profile";
     setTab(state.tab || "profile");
     renderList();
     renderCard();
@@ -1290,8 +1423,10 @@
 
   window.addEventListener("pagehide", () => {
     if (!databaseReady) return;
-    const body = new Blob([JSON.stringify(state)], { type: "application/json" });
-    navigator.sendBeacon("api.php", body);
+    const snapshot = JSON.parse(JSON.stringify(state));
+    const payload = lastSavedState ? buildStatePatch(lastSavedState, snapshot) : snapshot;
+    const body = new Blob([JSON.stringify(payload)], { type: "application/json" });
+    navigator.sendBeacon(lastSavedState ? "api.php?action=patch" : "api.php", body);
   });
 
   function downloadTextFile(filename, content, mimeType) {
@@ -1354,6 +1489,162 @@
       }
     };
     reader.readAsText(file);
+  }
+
+  function triggerImportCsv() {
+    const input = document.getElementById("importCsvFileInput");
+    input.value = "";
+    input.click();
+  }
+
+  function parseCsvText(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let quoted = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"' && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else if (char === '"') {
+          quoted = false;
+        } else {
+          field += char;
+        }
+      } else if (char === '"') {
+        quoted = true;
+      } else if (char === ',') {
+        row.push(field);
+        field = "";
+      } else if (char === '\n') {
+        row.push(field.replace(/\r$/, ""));
+        if (row.some(value => value !== "")) rows.push(row);
+        row = [];
+        field = "";
+      } else {
+        field += char;
+      }
+    }
+    row.push(field.replace(/\r$/, ""));
+    if (row.some(value => value !== "")) rows.push(row);
+    return rows;
+  }
+
+  function valueFromCsv(row, headerMap, name) {
+    const index = headerMap.get(name.toLowerCase());
+    return index === undefined ? "" : String(row[index] || "").trim();
+  }
+
+  async function handleImportCsvFile(event) {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+    setDatabaseStatus("", "Reading CSV...");
+
+    try {
+      const text = await file.text();
+      const rows = parseCsvText(text.replace(/^\uFEFF/, ""));
+      if (rows.length < 2) throw new Error("The CSV does not contain any contact rows.");
+
+      const headers = rows[0].map(header => header.trim());
+      const headerMap = new Map(headers.map((header, index) => [header.toLowerCase(), index]));
+      if (!headerMap.has("email") || (!headerMap.has("first name") && !headerMap.has("last name"))) {
+        throw new Error("Expected Email and First Name/Last Name columns were not found.");
+      }
+
+      const sourceRows = rows.slice(1).filter(row => row.some(value => String(value || "").trim()));
+      if (!confirm(`Import ${sourceRows.length.toLocaleString()} contact row(s) from ${file.name}? Existing contacts with the same email or record ID will be updated.`)) {
+        setDatabaseStatus("connected", "MySQL connected");
+        return;
+      }
+
+      const byEmail = new Map(state.people.filter(p => p.email).map(p => [p.email.trim().toLowerCase(), p]));
+      const byAccount = new Map(state.people.filter(p => p.accountNumber).map(p => [p.accountNumber.trim(), p]));
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+      let firstImportedId = null;
+
+      sourceRows.forEach((row, index) => {
+        const sourceId = valueFromCsv(row, headerMap, "Record ID");
+        const email = valueFromCsv(row, headerMap, "Email").toLowerCase();
+        const firstName = valueFromCsv(row, headerMap, "First Name");
+        const middleName = valueFromCsv(row, headerMap, "Middle Name");
+        const lastName = valueFromCsv(row, headerMap, "Last Name");
+        const name = [firstName, middleName, lastName].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+        if (!name && !email) {
+          skipped++;
+          return;
+        }
+
+        const values = {
+          cardType: "Personal",
+          firstName,
+          middleName,
+          lastName,
+          name: name || email,
+          dob: valueFromCsv(row, headerMap, "Date of birth"),
+          accountNumber: sourceId,
+          address: valueFromCsv(row, headerMap, "Street Address"),
+          city: valueFromCsv(row, headerMap, "City"),
+          state: valueFromCsv(row, headerMap, "State/Region"),
+          zip: valueFromCsv(row, headerMap, "Postal Code"),
+          phone1: valueFromCsv(row, headerMap, "Phone Number"),
+          email,
+          sourceCreatedAt: valueFromCsv(row, headerMap, "Create Date")
+        };
+
+        const existing = (email ? byEmail.get(email) : null) || (sourceId ? byAccount.get(sourceId) : null);
+        if (existing) {
+          Object.entries(values).forEach(([key, value]) => {
+            if (value !== "") existing[key] = value;
+          });
+          updated++;
+          if (!firstImportedId) firstImportedId = existing.id;
+          return;
+        }
+
+        const safeSourceId = sourceId.replace(/[^A-Za-z0-9_-]/g, "");
+        const record = {
+          id: safeSourceId ? `csv_${safeSourceId}` : `csv_${Date.now()}_${index}`,
+          salutation: "",
+          jobTitle: "",
+          country: "United States",
+          phone2: "",
+          phone3: "",
+          fax: "",
+          webpage: "",
+          facebook: "",
+          whatsapp: "",
+          linkedin: "",
+          tiktok: "",
+          companyId: "",
+          notes: [],
+          ...values
+        };
+        state.people.push(record);
+        if (email) byEmail.set(email, record);
+        if (sourceId) byAccount.set(sourceId, record);
+        added++;
+        if (!firstImportedId) firstImportedId = record.id;
+      });
+
+      state.mode = "people";
+      state.selectedId = firstImportedId || state.people[0]?.id || null;
+      state.tab = "profile";
+      document.getElementById("searchBox").value = "";
+      document.getElementById("switchCommercial").classList.remove("active");
+      document.getElementById("switchPeople").classList.add("active");
+      renderList();
+      renderCard();
+      await persistState(false);
+      alert(`CSV import complete: ${added.toLocaleString()} added, ${updated.toLocaleString()} updated, ${skipped.toLocaleString()} skipped.`);
+    } catch (error) {
+      setDatabaseStatus("error", "CSV import failed");
+      alert("Could not import CSV: " + error.message);
+    }
   }
 
   function csvEscape(val) {
@@ -1496,19 +1787,23 @@
   }
 
   function setTab(tabName) {
+    if (tabName === "employees" && !currentSessionUser.isAdmin) return;
     state.tab = tabName;
     document.getElementById("tabProfileBtn").classList.toggle("active", tabName === "profile");
     document.getElementById("tabNotesBtn").classList.toggle("active", tabName === "notes");
     document.getElementById("tabListsBtn").classList.toggle("active", tabName === "lists");
     document.getElementById("tabEnvelopeBtn").classList.toggle("active", tabName === "envelope");
+    document.getElementById("tabEmployeesBtn").classList.toggle("active", tabName === "employees");
     document.getElementById("tabProfile").classList.toggle("hidden", tabName !== "profile");
     document.getElementById("tabNotes").classList.toggle("hidden", tabName !== "notes");
     document.getElementById("tabLists").classList.toggle("hidden", tabName !== "lists");
     document.getElementById("tabEnvelope").classList.toggle("hidden", tabName !== "envelope");
     document.getElementById("tabActiveReminders").classList.toggle("hidden", tabName !== "activeReminders");
+    document.getElementById("tabEmployees").classList.toggle("hidden", tabName !== "employees");
     if (tabName === "lists") renderListsTab();
     if (tabName === "envelope") updateSingleEnvelope();
     if (tabName === "activeReminders") renderActiveRemindersTab();
+    if (tabName === "employees") loadEmployees();
     queueStateSave();
   }
 
@@ -1533,7 +1828,7 @@
       return !q || hay.includes(q);
     });
 
-    filtered.forEach(r => {
+    filtered.slice(0, LIST_RENDER_LIMIT).forEach(r => {
       const div = document.createElement("div");
       div.className = "record-item" + (r.id === state.selectedId ? " active" : "");
       const sub = [r.cardType || "", r.jobTitle || "", r.accountNumber ? `Acct #${r.accountNumber}` : "", [r.city, r.state].filter(Boolean).join(", ")].filter(Boolean).join(" • ");
@@ -1547,6 +1842,15 @@
       };
       listEl.appendChild(div);
     });
+
+    if (filtered.length > LIST_RENDER_LIMIT) {
+      const more = document.createElement("div");
+      more.className = "record-item";
+      more.style.color = "#486581";
+      more.style.cursor = "default";
+      more.textContent = `Showing ${LIST_RENDER_LIMIT.toLocaleString()} of ${filtered.length.toLocaleString()} matches. Use search to narrow the list.`;
+      listEl.appendChild(more);
+    }
   }
 
   function populatePeopleXrefSelect() {
@@ -2146,6 +2450,111 @@
         </tr>
       `;
     }).join("");
+  }
+
+  async function employeeApi(payload = null) {
+    const options = payload
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+      : { headers: { "Accept": "application/json" } };
+    const response = await fetch("api.php?action=employees", options);
+    if (response.status === 401) {
+      window.location.href = "login.php";
+      throw new Error("Your session expired.");
+    }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.error || "Employee access request failed.");
+    return result;
+  }
+
+  async function loadEmployees() {
+    if (!currentSessionUser.isAdmin) return;
+    const body = document.getElementById("employeesTableBody");
+    body.innerHTML = `<tr><td colspan="4">Loading employees...</td></tr>`;
+    try {
+      const result = await employeeApi();
+      employees = result.employees || [];
+      renderEmployees();
+    } catch (error) {
+      body.innerHTML = `<tr><td colspan="4" style="color:#9b1c1c;">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  function renderEmployees() {
+    const body = document.getElementById("employeesTableBody");
+    if (!employees.length) {
+      body.innerHTML = `<tr><td colspan="4" style="color:#627d98;">No employee emails have been authorized yet.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = employees.map(employee => `
+      <tr>
+        <td>${escapeHtml(employee.email)}</td>
+        <td class="${employee.active ? "employee-status-active" : "employee-status-inactive"}">${employee.active ? "Active" : "Deactivated"}</td>
+        <td>${escapeHtml(employee.createdAt || "")}</td>
+        <td><div class="employee-actions">
+          <button class="btn" type="button" onclick="setEmployeeActive('${employee.id}', ${employee.active ? "false" : "true"})">${employee.active ? "Deactivate" : "Reactivate"}</button>
+          <button class="btn btn-primary" type="button" onclick="resetEmployeePassword('${employee.id}')">Create New Password</button>
+        </div></td>
+      </tr>
+    `).join("");
+  }
+
+  function showGeneratedPassword(email, password) {
+    document.getElementById("generatedEmployeeEmail").textContent = email;
+    document.getElementById("generatedEmployeePassword").textContent = password;
+    document.getElementById("generatedPasswordBox").classList.remove("hidden");
+  }
+
+  async function createEmployeeAccess() {
+    const input = document.getElementById("employeeEmailInput");
+    const email = input.value.trim().toLowerCase();
+    if (!email) return;
+    try {
+      const result = await employeeApi({ operation: "create", email });
+      employees = result.employees || [];
+      input.value = "";
+      showGeneratedPassword(result.email, result.temporaryPassword);
+      renderEmployees();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function setEmployeeActive(id, active) {
+    const employee = employees.find(item => item.id === id);
+    if (!employee) return;
+    const verb = active ? "reactivate" : "deactivate";
+    if (!confirm(`${verb[0].toUpperCase() + verb.slice(1)} access for ${employee.email}?`)) return;
+    try {
+      const result = await employeeApi({ operation: "setActive", id, active });
+      employees = result.employees || [];
+      renderEmployees();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function resetEmployeePassword(id) {
+    const employee = employees.find(item => item.id === id);
+    if (!employee || !confirm(`Create a new password for ${employee.email}? Their previous password will stop working immediately.`)) return;
+    try {
+      const result = await employeeApi({ operation: "resetPassword", id });
+      employees = result.employees || employees;
+      showGeneratedPassword(result.email, result.temporaryPassword);
+      renderEmployees();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function copyGeneratedPassword() {
+    const password = document.getElementById("generatedEmployeePassword").textContent;
+    try {
+      await navigator.clipboard.writeText(password);
+      alert("Password copied.");
+    } catch (error) {
+      window.prompt("Copy this password:", password);
+    }
   }
 
   function escapeHtml(str) {

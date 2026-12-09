@@ -30,10 +30,26 @@ function startAppSession(): void
 function isLoggedIn(): bool
 {
     startAppSession();
-    return isset($_SESSION['authenticated']) && $_SESSION['authenticated'] === true;
+    if (!isset($_SESSION['authenticated']) || $_SESSION['authenticated'] !== true) {
+        return false;
+    }
+
+    $employeeId = (string) ($_SESSION['employee_id'] ?? '');
+    if ($employeeId === '') {
+        return true;
+    }
+
+    try {
+        $statement = db()->prepare('SELECT active FROM employees WHERE id = ?');
+        $statement->execute([$employeeId]);
+        return (int) $statement->fetchColumn() === 1;
+    } catch (Throwable $error) {
+        error_log($error->__toString());
+        return false;
+    }
 }
 
-function verifyLogin(string $username, string $password): bool
+function authenticateLogin(string $username, string $password): ?array
 {
     $expectedUser = getenv('APP_LOGIN_USER') ?: 'admin';
     $plainPassword = getenv('APP_LOGIN_PASSWORD') ?: '';
@@ -44,16 +60,75 @@ function verifyLogin(string $username, string $password): bool
         ? password_verify($password, $passwordHash)
         : ($plainPassword !== '' && hash_equals($plainPassword, $password));
 
-    return $userMatches && $passwordMatches;
+    if ($userMatches && $passwordMatches) {
+        return ['username' => $expectedUser, 'isAdmin' => true, 'employeeId' => null];
+    }
+
+    $email = strtolower(trim($username));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return null;
+    }
+
+    try {
+        $statement = db()->prepare(
+            'SELECT id, email, password_hash, active, is_admin FROM employees WHERE email = ? LIMIT 1'
+        );
+        $statement->execute([$email]);
+        $employee = $statement->fetch();
+        if (!$employee || (int) $employee['active'] !== 1
+            || !password_verify($password, (string) $employee['password_hash'])) {
+            return null;
+        }
+
+        return [
+            'username' => (string) $employee['email'],
+            'isAdmin' => (int) $employee['is_admin'] === 1,
+            'employeeId' => (string) $employee['id'],
+        ];
+    } catch (Throwable $error) {
+        error_log($error->__toString());
+        return null;
+    }
 }
 
-function completeLogin(string $username): void
+function verifyLogin(string $username, string $password): bool
+{
+    return authenticateLogin($username, $password) !== null;
+}
+
+function completeLogin(string $username, bool $isAdmin = true, ?string $employeeId = null): void
 {
     startAppSession();
     session_regenerate_id(true);
     $_SESSION['authenticated'] = true;
     $_SESSION['username'] = $username;
+    $_SESSION['is_admin'] = $isAdmin;
+    $_SESSION['employee_id'] = $employeeId;
     $_SESSION['login_time'] = time();
+}
+
+function isCurrentUserAdmin(): bool
+{
+    if (!isLoggedIn()) {
+        return false;
+    }
+    if (!empty($_SESSION['is_admin'])) {
+        return true;
+    }
+
+    $employeeId = (string) ($_SESSION['employee_id'] ?? '');
+    $sessionUser = (string) ($_SESSION['username'] ?? '');
+    $environmentAdmin = getenv('APP_LOGIN_USER') ?: 'admin';
+    return $employeeId === '' && hash_equals($environmentAdmin, $sessionUser);
+}
+
+function currentSessionDetails(): array
+{
+    startAppSession();
+    return [
+        'username' => (string) ($_SESSION['username'] ?? ''),
+        'isAdmin' => isCurrentUserAdmin(),
+    ];
 }
 
 function requirePageLogin(): void

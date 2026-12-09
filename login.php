@@ -13,8 +13,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $username = trim((string) ($_POST['username'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
 
-    if (verifyLogin($username, $password)) {
-        completeLogin($username);
+    $account = authenticateLogin($username, $password);
+    if ($account !== null) {
+        completeLogin($account['username'], $account['isAdmin'], $account['employeeId']);
         header('Location: index.php');
         exit;
     }
@@ -97,7 +98,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
       <?php if ($error !== ''): ?>
         <div class="error" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div>
       <?php endif; ?>
-      <label for="username">Username</label>
+      <label for="username">Username or authorized email</label>
       <input id="username" name="username" type="text" required autofocus autocomplete="username">
       <label for="password">Password</label>
       <input id="password" name="password" type="password" required autocomplete="current-password">
